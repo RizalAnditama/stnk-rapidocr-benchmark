@@ -1,0 +1,5 @@
+# Quarto project settings for STNK RapidOCR reproducible analysis reports.
+project:
+  execute-dir: project
+  render:
+    - reports/*.qmd

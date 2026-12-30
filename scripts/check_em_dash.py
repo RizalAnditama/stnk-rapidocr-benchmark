@@ -5,7 +5,16 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-_CHECK_ROOTS = ("stnk_ocr", "scripts", "tests", "docs", "reports", "metadata", "config", "containers")
+_CHECK_ROOTS = (
+    "stnk_ocr",
+    "scripts",
+    "tests",
+    "docs",
+    "reports",
+    "metadata",
+    "config",
+    "containers",
+)
 _CHECK_FILES = ("README.md", "CITATION.cff")
 _CHECK_SUFFIXES = {".py", ".md", ".qmd", ".yml", ".yaml", ".tsv", ".toml", ".cff"}
 

@@ -100,7 +100,7 @@ def test_bilingual_stnk_parser_and_normalizer() -> None:
         OcrToken("TAHUN PEMBUATAN", (40, 490, 250, 514), 0.95),
         OcrToken("2022", (330, 490, 400, 514), 0.96),
         OcrToken("WARNA", (700, 250, 780, 274), 0.95),
-        OcrToken("H1TAM", (1020, 250, 1100, 274), 0.92),
+        OcrToken("HIT4M", (1020, 250, 1100, 274), 0.92),
     ]
     parsed = parse_stnk_ocr_tokens(tokens)
     norm = normalize_stnk_fields(
@@ -159,7 +159,12 @@ def test_benchmark_metrics_gates_and_hybrid_routing(tmp_path: Path) -> None:
             ),
             b_deg: StnkExtractionResult(
                 engine_used="rapidocr",
-                fields=_raw_fields({**{k: (v, 0.92, box) for k, v in gt_deg.items()}, "no_mesin": (None, 0.0, None)}),
+                fields=_raw_fields(
+                    {
+                        **{k: (v, 0.92, box) for k, v in gt_deg.items()},
+                        "no_mesin": (None, 0.0, None),
+                    }
+                ),
             ),
         },
         deepseek_by_bytes={

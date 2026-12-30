@@ -100,7 +100,7 @@ def test_bilingual_stnk_parser_and_normalizer() -> None:
         OcrToken("TAHUN PEMBUATAN", (40, 490, 250, 514), 0.95),
         OcrToken("2022", (330, 490, 400, 514), 0.96),
         OcrToken("WARNA", (700, 250, 780, 274), 0.95),
-        OcrToken("H1TAM", (1020, 250, 1100, 274), 0.92),
+        OcrToken("HIT4M", (1020, 250, 1100, 274), 0.92),
     ]
     parsed = parse_stnk_ocr_tokens(tokens)
     norm = normalize_stnk_fields(

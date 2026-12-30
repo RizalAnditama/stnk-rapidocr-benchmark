@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stnk-rapidocr-benchmark"
+version = "0.1.0"
+description = "Local-first RapidOCR Indonesian STNK/BPKB extraction and reproducible C-03 benchmark"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.0",
+    "numpy>=1.26",
+    "onnxruntime>=1.20.0",
+    "pillow>=11.0.0",
+    "pyyaml>=6.0.3",
+    "rapidocr>=3.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.9.0",
+    "mypy>=1.14.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["stnk_ocr*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["stnk_ocr", "scripts", "tests"]
+explicit_package_bases = true
+strict = false
+disallow_untyped_defs = true
+ignore_missing_imports = true

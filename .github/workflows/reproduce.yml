@@ -1,0 +1,79 @@
+# Reproduce from a clean clone: verify pixi.lock, run lint/tests, run the
+# RapidOCR C-03 benchmark, and verify the Ubuntu 24.04 Docker container.
+name: Reproduce
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Fresh clone
+        uses: actions/checkout@v7
+
+      - name: Install Pixi and the locked environment
+        uses: prefix-dev/setup-pixi@v0.11.2
+        with:
+          pixi-version: v0.83.0
+          locked: true
+
+      - name: Run lint and unit tests
+        run: |
+          pixi run lint
+          pixi run test
+
+      - name: Rebuild every result from synthetic data
+        run: pixi run reproduce
+
+      - name: Committed files must not change when the analysis runs
+        run: git status --porcelain && git diff --exit-code
+
+      - name: Keep benchmark results and rendered reports for 7 days
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: |
+            results/
+            reports/*.html
+          if-no-files-found: ignore
+          retention-days: 7
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Fresh clone
+        uses: actions/checkout@v7
+
+      - name: Build Docker image from pixi.lock
+        run: |
+          docker build --platform linux/amd64 -f containers/Dockerfile \
+            --build-arg ENV_NAME=default -t stnk-rapidocr-benchmark:0.1.0 .
+          docker image inspect stnk-rapidocr-benchmark:0.1.0 --format '{{.Id}}'
+
+      - name: Reproduce inside Ubuntu 24.04 container
+        run: |
+          docker run --rm --platform linux/amd64 \
+            -v "$PWD":/work -w /work \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            stnk-rapidocr-benchmark:0.1.0 \
+            bash -c "python -m scripts.generate_synthetic_stnk_corpus && python -m scripts.run_repro_benchmark"
+
+      - name: Committed files must not change when the container runs
+        run: git status --porcelain && git diff --exit-code
+
+      - name: Keep container results for 7 days
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: container-results
+          path: |
+            results/
+            reports/*.html
+          if-no-files-found: ignore
+          retention-days: 7

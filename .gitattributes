@@ -1,0 +1,5 @@
+# pixi.lock is generated: no 3-way merges, collapsed in diffs
+pixi.lock merge=binary linguist-language=YAML linguist-generated=true -diff
+metadata/*.tsv text eol=lf
+metadata/*.sha256 text eol=lf
+config/*.yaml text eol=lf

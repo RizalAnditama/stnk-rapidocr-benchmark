@@ -1,0 +1,36 @@
+# Pixi environments are rebuilt from pixi.lock, never committed
+.pixi/*
+!.pixi/config.toml
+
+# Raw and processed data are generated/verified locally, not committed
+data/raw/**
+!data/raw/README.md
+data/processed/**
+!data/processed/README.md
+results/**
+!results/README.md
+data/models/
+
+# Saved container images (archive with a release, never commit)
+containers/*.tar.gz
+containers/*.sif
+
+# Quarto and Jupyter
+/.quarto/
+reports/*.html
+reports/*_files/
+**/*.quarto_ipynb
+.ipynb_checkpoints/
+
+# Python and OS clutter
+.scratch/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db

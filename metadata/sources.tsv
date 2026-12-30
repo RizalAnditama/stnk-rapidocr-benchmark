@@ -1,0 +1,2 @@
+name	origin	license	privacy_note	generator_script	dest
+synthetic_c03_stnk	Deterministic synthetic Indonesian STNK/BPKB images rendered from metadata/samples.tsv	MIT	PII-free simulated data matching C-03 evaluation strata; no real vehicle or owner records are stored or referenced	scripts/generate_synthetic_stnk_corpus.py	data/raw/synthetic_c03

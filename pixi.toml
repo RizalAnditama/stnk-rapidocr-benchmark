@@ -1,0 +1,37 @@
+# Reproducible Pixi environment for STNK RapidOCR extraction and C-03 evaluation.
+# Commit both pixi.toml and pixi.lock together.
+[workspace]
+name = "stnk-rapidocr-benchmark"
+description = "Local-first RapidOCR Indonesian STNK/BPKB extraction and reproducible C-03 benchmark"
+authors = ["Rizal Anditama <muhammad.anditama@students.yarsi.ac.id>"]
+channels = ["conda-forge"]
+platforms = ["linux-64", "win-64"]
+version = "0.1.0"
+
+[dependencies]
+python = "3.13.*"
+quarto = ">=1.9"
+jupyterlab = ">=4"
+ipykernel = ">=7"
+pandas = ">=2"
+matplotlib = ">=3.9"
+papermill = ">=2.6"
+pyyaml = ">=6.0.3,<7"
+pillow = ">=11.0.0"
+numpy = ">=1.26,<3"
+httpx = ">=0.28.0"
+pytest = ">=8.0.0"
+ruff = ">=0.9.0"
+mypy = ">=1.14.0"
+
+[pypi-dependencies]
+rapidocr = ">=3.0.0"
+onnxruntime = ">=1.20.0"
+
+[tasks]
+check = { cmd = "python --version && quarto --version", description = "Verify Python and Quarto availability" }
+prepare-data = { cmd = "python -m scripts.generate_synthetic_stnk_corpus", description = "Verify metadata checksums and generate synthetic C-03 STNK corpus" }
+benchmark = { cmd = "python -m scripts.run_repro_benchmark", depends-on = ["prepare-data"], description = "Run offline RapidOCR C-03 benchmark on synthetic corpus" }
+reproduce = [{ task = "benchmark" }]
+test = { cmd = "python -m pytest tests/test_stnk_ocr.py", description = "Run STNK RapidOCR, orientation, parser, and checksum unit tests" }
+lint = { cmd = "python scripts/check_em_dash.py && ruff check stnk_ocr scripts tests && mypy", description = "Run em-dash, ruff, and mypy checks" }

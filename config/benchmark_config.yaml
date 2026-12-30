@@ -1,0 +1,14 @@
+# Configuration for the reproducible RapidOCR C-03 STNK benchmark pipeline.
+corpus:
+  seed: 20261230
+  image_width: 1400
+  image_height: 900
+  jpeg_quality: 92
+  samples_manifest: data/raw/synthetic_c03/manifest.jsonl
+
+benchmark:
+  mode: rapidocr
+  run_name: 01_rapidocr_synthetic
+  offline: true
+  auto_escalate: false
+  output_dir: results/ocr_benchmark

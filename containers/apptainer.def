@@ -1,0 +1,11 @@
+# Apptainer recipe for STNK RapidOCR Benchmark (Lesson 08).
+# Convert from a local Docker image on Linux/WSL2:
+#   apptainer build containers/stnk-rapidocr-benchmark.sif docker-daemon://stnk-rapidocr-benchmark:0.1.0
+Bootstrap: docker
+From: ghcr.io/rizalanditama/stnk-rapidocr-benchmark:0.1.0
+
+%runscript
+    exec /entrypoint.sh "$@"
+
+%labels
+    Project stnk-rapidocr-benchmark

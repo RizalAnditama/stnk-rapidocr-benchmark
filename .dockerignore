@@ -1,0 +1,9 @@
+# Keep the Docker build context minimal: the image needs only pixi.toml and pixi.lock.
+.pixi/
+.git/
+.scratch/
+.venv/
+data/
+results/
+*.sif
+*.tar.gz

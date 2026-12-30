@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software or benchmark workflow, please cite it as below."
+title: "STNK RapidOCR Benchmark: Orientation-Aware Extraction and Reproducible Evaluation"
+abstract: "Local-first Indonesian STNK and BPKB field extraction using RapidOCR with 0/90/180/270 orientation detection, deterministic field normalization, and a reproducible C-03 benchmark pipeline."
+type: software
+authors:
+  - given-names: "Rizal"
+    family-names: "Anditama"
+    email: "muhammad.anditama@students.yarsi.ac.id"
+repository-code: "https://github.com/RizalAnditama/stnk-rapidocr-benchmark"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-30"
+keywords:
+  - rapidocr
+  - ocr-benchmark
+  - reproducibility
+  - quarto
+  - pixi

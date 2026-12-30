@@ -1,0 +1,207 @@
+---
+title: "STNK RapidOCR Benchmark and Orientation Report"
+subtitle: "Reproducible stratified C-03 evaluation on synthetic Indonesian STNK and BPKB documents"
+author: "Rizal Anditama"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: true
+    code-tools: true
+execute:
+  warning: false
+jupyter: python3
+---
+
+## Research Question
+
+Can a local-first **RapidOCR** pipeline (with automatic 0/90/180/270 orientation
+correction, spatial STNK/BPKB token parsing, and deterministic field
+normalization) accurately recover critical vehicle registration fields
+(`polisi`, `no_rangka`, `no_mesin`) across clean, rotated, degraded, dealer
+`PROFIT`, and partial-identity (`II. IDENTITAS KENDARAAN`) document strata
+without external Vision API calls?
+
+## Reproducible Setup and Parameters
+
+To avoid exposing personally identifiable information from real vehicle
+registrations, this pipeline verifies committed metadata checksums
+(`metadata/checksums.sha256`), renders a deterministic synthetic STNK/BPKB
+corpus via `scripts/generate_synthetic_stnk_corpus.py`, and executes
+`stnk_ocr.ocr_benchmark.run_benchmark` using `HybridOcrVisionAdapter` in
+offline RapidOCR mode.
+
+```{python}
+#| tags: [parameters]
+# Override without editing: pixi run quarto render reports/report.qmd -P benchmark_json:results/ocr_benchmark/other.json
+benchmark_json = "results/ocr_benchmark/01_rapidocr_synthetic.json"
+samples_tsv = "metadata/samples.tsv"
+```
+
+```{python}
+#| label: setup
+#| echo: false
+import importlib.metadata
+import json
+import sys
+from pathlib import Path
+
+import matplotlib
+import matplotlib.pyplot as plt
+import pandas as pd
+
+report_data = json.loads(Path(benchmark_json).read_text(encoding="utf-8"))
+samples_meta = pd.read_csv(samples_tsv, sep="\t")
+evals_df = pd.DataFrame(report_data["samples"])
+overall = report_data["overall"]
+by_stratum = report_data["by_stratum"]
+gates = report_data["gates"]
+```
+
+The benchmark evaluated `{python} report_data["sample_count"]` synthetic
+documents across `{python} len(by_stratum)` strata (`{python} ", ".join(by_stratum.keys())`)
+in `{python} report_data["mode"]` mode (`offline_mode={python} report_data["offline_mode"]`).
+Across all evaluated samples, overall exact match reached
+`{python} f"{overall['field_exact_match']['polisi']:.1%}"` on `polisi`,
+`{python} f"{overall['field_exact_match']['no_rangka']:.1%}"` on `no_rangka`,
+and `{python} f"{overall['field_exact_match']['no_mesin']:.1%}"` on `no_mesin`,
+with a 6-field zero-edit rate of `{python} f"{overall['zero_edit_rate']:.1%}"`
+and bounding-box coverage of `{python} f"{overall['bbox_coverage_rate']:.1%}"`.
+
+## Stratum Performance Summary
+
+@tbl-stratum summarizes exact match, character error rate (CER), zero-edit
+rate, bounding-box coverage, and median/P95 latency across the five C-03
+document strata.
+
+```{python}
+#| label: tbl-stratum
+#| tbl-cap: "RapidOCR C-03 benchmark performance stratified by document condition."
+rows = []
+for stratum_name, metrics in by_stratum.items():
+    em = metrics["field_exact_match"]
+    cer = metrics["critical_cer"]
+    rows.append(
+        {
+            "Stratum": stratum_name,
+            "N": metrics["sample_count"],
+            "polisi EM": f"{em['polisi']:.1%}",
+            "no_rangka EM": f"{em['no_rangka']:.1%}",
+            "no_mesin EM": f"{em['no_mesin']:.1%}",
+            "polisi CER": f"{cer['polisi']:.2%}" if cer["polisi"] is not None else "-",
+            "Zero-Edit": f"{metrics['zero_edit_rate']:.1%}",
+            "Bbox Cov": f"{metrics['bbox_coverage_rate']:.1%}",
+            "P50 (ms)": round(metrics["latency_p50_ms"], 1),
+            "P95 (ms)": round(metrics["latency_p95_ms"], 1),
+        }
+    )
+pd.DataFrame(rows)
+```
+
+```{python}
+#| label: fig-stratum-accuracy
+#| fig-cap: "RapidOCR exact-match accuracy for critical STNK fields (`polisi`, `no_rangka`, `no_mesin`) and 6-field zero-edit rate across the five C-03 strata."
+#| fig-alt: "Grouped vertical bar chart comparing RapidOCR exact-match percentages for polisi, no_rangka, no_mesin, and overall zero-edit rate across five strata: stnk_clean, stnk_rot90, stnk_degraded, profit_dealer, and identitas_partial."
+strata_order = list(by_stratum.keys())
+x = list(range(len(strata_order)))
+width = 0.2
+
+polisi_vals = [by_stratum[s]["field_exact_match"]["polisi"] * 100 for s in strata_order]
+rangka_vals = [by_stratum[s]["field_exact_match"]["no_rangka"] * 100 for s in strata_order]
+mesin_vals = [by_stratum[s]["field_exact_match"]["no_mesin"] * 100 for s in strata_order]
+zero_vals = [by_stratum[s]["zero_edit_rate"] * 100 for s in strata_order]
+
+fig, ax = plt.subplots(figsize=(8.2, 4.4))
+ax.bar([i - 1.5 * width for i in x], polisi_vals, width, label="polisi EM", color="#1f6feb")
+ax.bar([i - 0.5 * width for i in x], rangka_vals, width, label="no_rangka EM", color="#2ea043")
+ax.bar([i + 0.5 * width for i in x], mesin_vals, width, label="no_mesin EM", color="#d29922")
+ax.bar([i + 1.5 * width for i in x], zero_vals, width, label="Zero-Edit Rate", color="#8957e5")
+
+ax.axhline(95.0, color="#6e7781", linestyle="--", linewidth=1.0, label="95% target")
+ax.set_xticks(x, strata_order, rotation=15, ha="right")
+ax.set_ylim(0, 108)
+ax.set_ylabel("Accuracy (%)")
+ax.set_title("RapidOCR C-03 Extraction Accuracy by Stratum")
+ax.grid(axis="y", alpha=0.3)
+ax.legend(fontsize=8, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18))
+fig.tight_layout()
+plt.show()
+```
+
+## Latency and Pass Gates
+
+Cold-start local RapidOCR latency on the first sample was
+`{python} f"{report_data['cold_start_ms']:.1f}" if report_data["cold_start_ms"] is not None else "N/A"` ms,
+while warm local P95 latency across subsequent samples was
+`{python} f"{report_data['local_warm_p95_ms']:.1f}" if report_data["local_warm_p95_ms"] is not None else "N/A"` ms.
+Out of `{python} len(gates)` objective C-03 gates,
+`{python} sum(1 for g in gates if g["passed"])` passed in offline RapidOCR-only
+mode (@tbl-gates).
+
+```{python}
+#| label: tbl-gates
+#| tbl-cap: "Objective C-03 benchmark gate results from stnk_ocr.ocr_benchmark."
+pd.DataFrame(
+    [
+        {
+            "Gate": g["name"],
+            "Status": "PASS" if g["passed"] else "FAIL",
+            "Detail": g["detail"],
+        }
+        for g in gates
+    ]
+)
+```
+
+```{python}
+#| label: fig-latency
+#| fig-cap: "Per-sample RapidOCR inference latency (ms) ordered by execution sequence, showing initial ONNX session initialization followed by warm inference."
+#| fig-alt: "Scatter and line plot of inference latency in milliseconds versus sample execution index (1 to 14), coloured by stratum. The first sample exhibits higher cold-start latency for ONNX model loading, while subsequent warm samples settle into lower steady-state latency."
+fig, ax = plt.subplots(figsize=(7.6, 3.8))
+stratum_colors = {
+    "stnk_clean": "#1f6feb",
+    "stnk_rot90": "#2ea043",
+    "stnk_degraded": "#cf222e",
+    "profit_dealer": "#d29922",
+    "identitas_partial": "#8957e5",
+}
+indices = list(range(1, len(evals_df) + 1))
+ax.plot(indices, evals_df["latency_ms"], color="#afb8c1", linewidth=1.2, zorder=1)
+for stratum_name, color in stratum_colors.items():
+    sub = evals_df[evals_df["stratum"] == stratum_name]
+    if sub.empty:
+        continue
+    sub_idx = [i + 1 for i in sub.index]
+    ax.scatter(sub_idx, sub["latency_ms"], color=color, label=stratum_name, s=48, zorder=2)
+
+ax.set_xlabel("Sample execution order")
+ax.set_ylabel("Latency (ms)")
+ax.set_title("RapidOCR Cold-Start vs. Warm Per-Sample Latency")
+ax.grid(alpha=0.3)
+ax.legend(fontsize=8, ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18))
+fig.tight_layout()
+plt.show()
+```
+
+## Software Environment
+
+```{python}
+#| label: versions
+def _pkg_version(name: str) -> str:
+    try:
+        return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:
+        return "not-installed"
+
+print(
+    f"Python {sys.version.split()[0]}, "
+    f"pandas {pd.__version__}, "
+    f"matplotlib {matplotlib.__version__}, "
+    f"rapidocr {_pkg_version('rapidocr')}, "
+    f"onnxruntime {_pkg_version('onnxruntime')}, "
+    f"pillow {_pkg_version('pillow')}"
+)
+```
+
+Exact package versions and hashes are pinned in `pixi.lock`.

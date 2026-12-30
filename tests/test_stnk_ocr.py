@@ -159,7 +159,12 @@ def test_benchmark_metrics_gates_and_hybrid_routing(tmp_path: Path) -> None:
             ),
             b_deg: StnkExtractionResult(
                 engine_used="rapidocr",
-                fields=_raw_fields({**{k: (v, 0.92, box) for k, v in gt_deg.items()}, "no_mesin": (None, 0.0, None)}),
+                fields=_raw_fields(
+                    {
+                        **{k: (v, 0.92, box) for k, v in gt_deg.items()},
+                        "no_mesin": (None, 0.0, None),
+                    }
+                ),
             ),
         },
         deepseek_by_bytes={
